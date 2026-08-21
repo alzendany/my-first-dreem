@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AL-SHEIKH Knowledge Source Schema",
+  "description": "Schema for source entries in the AL-SHEIKH Knowledge Base",
+  "type": "object",
+  "required": [
+    "title",
+    "author",
+    "language",
+    "reliability_classification",
+    "verification_status"
+  ],
+  "properties": {
+    "id": {
+      "type": ["integer", "string"]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1
+    },
+    "institution": {
+      "type": ["string", "null"]
+    },
+    "year": {
+      "type": ["integer", "null"]
+    },
+    "publisher": {
+      "type": ["string", "null"]
+    },
+    "publication_type": {
+      "type": ["string", "null"],
+      "enum": [
+        "book",
+        "academic",
+        "historical",
+        "archival",
+        "official_record",
+        "interview",
+        "field_documentation",
+        "manuscript",
+        "other",
+        null
+      ]
+    },
+    "location": {
+      "type": ["string", "null"]
+    },
+    "language": {
+      "type": "string",
+      "default": "Arabic"
+    },
+    "url": {
+      "type": ["string", "null"]
+    },
+    "physical_reference": {
+      "type": ["string", "null"]
+    },
+    "reliability_classification": {
+      "type": "string",
+      "enum": ["HIGH", "MEDIUM", "LOW", "UNVERIFIED"]
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": ["VERIFIED", "UNDER_REVIEW", "UNVERIFIED"]
+    },
+    "notes": {
+      "type": ["string", "null"]
+    }
+  },
+  "additionalProperties": false
+}
