@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CustomKnowledgeSchema",
+  "type": "object",
+  "properties": {
+    "reference_name": { "type": "string" },
+    "geographic_scope": { "type": ["string", "null"] },
+    "community_scope": { "type": ["string", "null"] },
+    "description": { "type": "string" },
+    "conditions_of_application": { "type": "string" },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "exception_desc": { "type": "string" },
+          "logic_override": { "type": "string" }
+        },
+        "required": ["exception_desc", "logic_override"]
+      }
+    },
+    "agreement_level": { "type": "string" },
+    "documentation_notes": { "type": ["string", "null"] },
+    "source_id": { "type": ["integer", "string", "null"] },
+    "source_references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": { "type": "string" },
+          "page_section": { "type": ["string", "null"] },
+          "reference_locator": { "type": ["string", "null"] },
+          "geographic_scope": { "type": ["string", "null"] },
+          "historical_period": { "type": ["string", "null"] }
+        },
+        "required": ["source"]
+      }
+    },
+    "page_section": { "type": ["string", "null"] },
+    "reference_locator": { "type": ["string", "null"] },
+    "publication_year": { "type": ["integer", "null"] },
+    "source_type": { "type": ["string", "null"] },
+    "evidence_level": {
+      "type": "string",
+      "enum": [
+        "VERIFIED",
+        "SUPPORTED",
+        "LOCAL_PRACTICE",
+        "UNDER_REVIEW",
+        "DISPUTED",
+        "UNVERIFIED",
+        "DEMO",
+        "ARCHIVED"
+      ]
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": ["VERIFIED", "UNDER_REVIEW", "UNVERIFIED"]
+    },
+    "historical_period": { "type": ["string", "null"] },
+    "documentation_confidence": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "reviewer": { "type": ["string", "null"] },
+    "review_date": { "type": ["string", "null"] },
+    "conflicting_sources": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "legal_classification": { "type": ["string", "null"] },
+    "religious_classification": { "type": ["string", "null"] },
+    "notes": { "type": ["string", "null"] }
+  },
+  "required": [
+    "reference_name",
+    "description",
+    "conditions_of_application",
+    "agreement_level",
+    "evidence_level",
+    "verification_status",
+    "documentation_confidence"
+  ]
+}
