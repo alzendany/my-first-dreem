@@ -323,6 +323,11 @@ def validate_evidence_recommendation(custom: Custom, is_production: bool = True)
             "eligible": False,
             "reason": "UNVERIFIED knowledge cannot produce authoritative recommendations."
         }
+    if evidence_level == "UNDER_REVIEW":
+        return {
+            "eligible": False,
+            "reason": "UNDER_REVIEW knowledge cannot produce production recommendations."
+        }
     if evidence_level == "DEMO":
         if is_production:
             return {

@@ -122,6 +122,98 @@ def get_active_version(db: Session) -> Optional[KnowledgeVersion]:
             return kv
     return None
 
+def preview_kb_package(package_data: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Analyzes a Knowledge Base JSON package payload and generates a summary preview
+    containing record counts, evidence levels, verification statuses, geographic scopes,
+    conflicts, warnings, and blocking errors.
+    """
+    errors = []
+    warnings = []
+
+    if not isinstance(package_data, dict):
+        return {
+            "valid": False,
+            "errors": ["Package payload must be a JSON object."],
+            "warnings": [],
+            "summary": {}
+        }
+
+    sources = package_data.get("sources", [])
+    customs = package_data.get("customs", [])
+    rules = package_data.get("rules", [])
+    exceptions = package_data.get("exceptions", [])
+    scopes = package_data.get("geographical_scopes", [])
+
+    manifest = package_data.get("manifest", {})
+    semver = manifest.get("semver") if isinstance(manifest, dict) else None
+
+    if not semver or not validate_version_format(semver):
+        errors.append(f"Invalid or missing semver in package manifest: {semver}")
+
+    # Counts
+    num_sources = len(sources) if isinstance(sources, list) else 0
+    num_customs = len(customs) if isinstance(customs, list) else 0
+    num_rules = len(rules) if isinstance(rules, list) else 0
+    num_exceptions = len(exceptions) if isinstance(exceptions, list) else 0
+    num_scopes = len(scopes) if isinstance(scopes, list) else 0
+
+    evidence_levels: Dict[str, int] = {}
+    verification_statuses: Dict[str, int] = {}
+    geographic_scopes: Dict[str, int] = {}
+    conflicts_count = 0
+
+    if isinstance(customs, list):
+        for c in customs:
+            if isinstance(c, dict):
+                ev = c.get("evidence_level", "UNKNOWN")
+                evidence_levels[ev] = evidence_levels.get(ev, 0) + 1
+
+                ver = c.get("verification_status", "UNKNOWN")
+                verification_statuses[ver] = verification_statuses.get(ver, 0) + 1
+
+                g_id = c.get("geo_scope_id")
+                geo_label = str(g_id) if g_id is not None else "Global/Unspecified"
+                geographic_scopes[geo_label] = geographic_scopes.get(geo_label, 0) + 1
+
+                conf = c.get("conflicting_sources")
+                if conf:
+                    conflicts_count += 1
+
+                # Validate Pydantic schema
+                try:
+                    CustomKnowledgeSchema(**c)
+                except Exception as e:
+                    errors.append(f"Custom record '{c.get('reference_name', 'UNKNOWN')}' error: {str(e)}")
+
+    if isinstance(rules, list):
+        for r in rules:
+            if isinstance(r, dict):
+                rule_str = json.dumps(r)
+                for term in ["eval(", "exec(", "lambda ", "__import__"]:
+                    if term in rule_str:
+                        errors.append(f"Security error in rule '{r.get('id')}': Code pattern '{term}' detected.")
+
+    is_valid = len(errors) == 0
+
+    return {
+        "valid": is_valid,
+        "semver": semver,
+        "summary": {
+            "num_sources": num_sources,
+            "num_customs": num_customs,
+            "num_rules": num_rules,
+            "num_exceptions": num_exceptions,
+            "num_scopes": num_scopes,
+            "num_conflicts": conflicts_count,
+            "evidence_levels": evidence_levels,
+            "verification_statuses": verification_statuses,
+            "geographic_scopes": geographic_scopes
+        },
+        "errors": errors,
+        "warnings": warnings
+    }
+
 def import_kb_package(db: Session, package_data: Dict[str, Any]) -> Dict[str, Any]:
     """
     Reads a local JSON package, validates structure/schemas, enforces safety constraints,
@@ -218,18 +310,18 @@ def import_kb_package(db: Session, package_data: Dict[str, Any]) -> Dict[str, An
 
         # Construct payload for validation
         custom_dict = {
-            "reference_name": c.get("reference_name", f"CUSTOM_{c['id']}"),
+            "reference_name": c.get("reference_name", f"CUSTOM_{c.get('id', 'UNKNOWN')}"),
             "geographic_scope": geo_name,
             "community_scope": c.get("community_scope"),
-            "description": c["description"],
-            "conditions_of_application": c["conditions_of_application"],
+            "description": c.get("description", ""),
+            "conditions_of_application": c.get("conditions_of_application", ""),
             "exceptions": exceptions_list,
-            "agreement_level": c["agreement_level"],
+            "agreement_level": c.get("agreement_level", ""),
             "documentation_notes": c.get("documentation_notes"),
             "source_references": src_refs,
             "page_section": c.get("page_section"),
             "reference_locator": c.get("reference_locator"),
-            "evidence_level": c["evidence_level"],
+            "evidence_level": c.get("evidence_level", "UNVERIFIED"),
             "verification_status": c.get("verification_status", "UNVERIFIED"),
             "historical_period": c.get("historical_period"),
             "documentation_confidence": c.get("documentation_confidence", 1.0),
